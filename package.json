@@ -1,0 +1,21 @@
+{
+  "name": "universal-skill-checker",
+  "version": "1.0.0",
+  "description": "檢查 skill 專案是否符合通用性、可移植性和最佳實踐標準。",
+  "main": "checker.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node checker.js ./",
+    "check": "node checker.js"
+  },
+  "keywords": [
+    "skill",
+    "checker",
+    "universality",
+    "portability"
+  ],
+  "author": "",
+  "license": "MIT"
+}

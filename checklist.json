@@ -1,0 +1,503 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    {
+      "id": "path_management",
+      "name": "路徑管理",
+      "name_en": "Path Management",
+      "checks": [
+        {
+          "id": "no_absolute_paths",
+          "name": "避免使用絕對路徑",
+          "severity": "error",
+          "description": "程式碼中不應包含硬編碼的絕對路徑，以確保跨系統相容性",
+          "check_logic": {
+            "type": "code_scan",
+            "patterns": [
+              "(?:^|\\s)([A-Z]:\\\\.+)",
+              "(?:^|\\s)(/home/[^/]+/.+)",
+              "(?:^|\\s)(/Users/[^/]+/.+)",
+              "(?:^|\\s)(C:/|D:/|E:/)"
+            ],
+            "exclude_patterns": [
+              "# Example:",
+              "// Example:",
+              "<!-- Example"
+            ]
+          },
+          "fix_suggestion": {
+            "description": "將絕對路徑改為相對路徑，使用 path.join() 或 os.path.join() 來處理路徑",
+            "example_before": "const dataPath = 'D:/projects/data/input.txt';",
+            "example_after": "const dataPath = path.join(__dirname, 'data', 'input.txt');"
+          }
+        },
+        {
+          "id": "path_consistency",
+          "name": "路徑描述與實際一致",
+          "severity": "error",
+          "description": "文檔中描述的路徑必須與程式碼中實際使用的路徑一致",
+          "check_logic": {
+            "type": "cross_reference",
+            "extract_from": ["README.md", "SKILL.md"],
+            "verify_against": ["**/*.js", "**/*.py", "**/*.ts"]
+          },
+          "fix_suggestion": {
+            "description": "更新文檔或程式碼，確保路徑描述一致",
+            "steps": [
+              "1. 列出文檔中所有提到的路徑",
+              "2. 在程式碼中搜尋對應的路徑",
+              "3. 更新不一致的部分"
+            ]
+          }
+        },
+        {
+          "id": "cross_platform_separators",
+          "name": "使用跨平台路徑分隔符",
+          "severity": "warning",
+          "description": "避免硬編碼 \\ 或 /，使用 path.sep 或路徑處理函式",
+          "check_logic": {
+            "type": "code_scan",
+            "patterns": [
+              "\"\\.+\\\\.+\"",
+              "'\\.+\\\\.+'"
+            ],
+            "context": "string_literal"
+          },
+          "fix_suggestion": {
+            "description": "使用 path 模組的方法來處理路徑",
+            "example_before": "const filePath = 'data\\\\input\\\\file.txt';",
+            "example_after": "const filePath = path.join('data', 'input', 'file.txt');"
+          }
+        }
+      ]
+    },
+    {
+      "id": "project_structure",
+      "name": "專案結構",
+      "name_en": "Project Structure",
+      "checks": [
+        {
+          "id": "integrated_components",
+          "name": "相關組件整合在同一專案",
+          "severity": "error",
+          "description": "相互依賴的組件應整合在同一專案目錄下，而非分散為多個獨立專案",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "檢查是否存在多個分散的子專案，它們是否共享資料或有明確的依賴關係"
+          },
+          "fix_suggestion": {
+            "description": "將相關專案整合為單一專案的子目錄",
+            "example": "project/\n  ├── writer/\n  ├── analyzer/\n  └── shared/\n      └── data/"
+          }
+        },
+        {
+          "id": "clear_data_flow",
+          "name": "清晰的資料流向",
+          "severity": "warning",
+          "description": "資料的讀寫職責應該明確分離，避免循環依賴",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "檢查是否明確定義哪些組件負責寫入資料，哪些負責讀取"
+          },
+          "fix_suggestion": {
+            "description": "在文檔中明確說明資料流向，並在程式碼註釋中標註",
+            "example": "// writer: 僅寫入 data/\n// analyzer: 僅讀取 data/"
+          }
+        },
+        {
+          "id": "unified_entry_doc",
+          "name": "存在統一入口文檔",
+          "severity": "error",
+          "description": "專案根目錄必須包含 README.md 或 SKILL.md 作為主要文檔",
+          "check_logic": {
+            "type": "file_exists",
+            "files": ["README.md", "SKILL.md"],
+            "operator": "or"
+          },
+          "fix_suggestion": {
+            "description": "在專案根目錄創建 README.md 或 SKILL.md",
+            "template": "# Project Name\n\n## Quick Start\n\n## Installation\n\n## Usage\n\n## Documentation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ide_compatibility",
+      "name": "IDE 相容性",
+      "name_en": "IDE Compatibility",
+      "checks": [
+        {
+          "id": "multi_ide_support",
+          "name": "支援多種 IDE/code agent",
+          "severity": "warning",
+          "description": "應同時支援 Antigravity (.agent) 和 VSCode Copilot (.github/skills)",
+          "check_logic": {
+            "type": "directory_exists",
+            "directories": [".agent", ".github/skills"],
+            "operator": "or"
+          },
+          "fix_suggestion": {
+            "description": "在文檔中說明支援的 IDE，並考慮同時支援兩種結構",
+            "steps": [
+              "1. 在 README 中說明支援的 code agent",
+              "2. 如果可能，提供兩種資料夾結構的支援"
+            ]
+          }
+        },
+        {
+          "id": "skill_folder_location",
+          "name": "正確的 skill 資料夾位置",
+          "severity": "info",
+          "description": "根據目標 IDE 使用正確的 skill 資料夾位置",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "確認 skill 檔案放置在正確的位置"
+          },
+          "fix_suggestion": {
+            "description": "根據目標 IDE 調整資料夾結構",
+            "examples": {
+              "antigravity": ".agent/skills/",
+              "vscode_copilot": ".github/skills/"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "documentation_accuracy",
+      "name": "文件準確性",
+      "name_en": "Documentation Accuracy",
+      "checks": [
+        {
+          "id": "readme_code_consistency",
+          "name": "README 與程式碼一致",
+          "severity": "error",
+          "description": "README 中的說明必須與實際程式碼行為一致",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "逐步執行 README 中的操作步驟，驗證是否能成功運行"
+          },
+          "fix_suggestion": {
+            "description": "更新 README 使其與當前程式碼版本同步",
+            "steps": [
+              "1. 執行 README 中的每個步驟",
+              "2. 記錄遇到的問題",
+              "3. 更新 README 或修復程式碼"
+            ]
+          }
+        },
+        {
+          "id": "correct_example_paths",
+          "name": "範例路徑正確",
+          "severity": "error",
+          "description": "文檔中的範例路徑必須實際存在或可以被創建",
+          "check_logic": {
+            "type": "path_validation",
+            "extract_paths_from": ["README.md", "SKILL.md"],
+            "validate_existence": true
+          },
+          "fix_suggestion": {
+            "description": "更正文檔中的範例路徑，確保它們與實際目錄結構一致"
+          }
+        },
+        {
+          "id": "executable_steps",
+          "name": "操作步驟可執行",
+          "severity": "error",
+          "description": "文檔中的操作步驟應該完整且可執行",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "按照文檔步驟操作，確認每個步驟都能成功執行"
+          },
+          "fix_suggestion": {
+            "description": "完善操作步驟，包含所有必要的前置條件和詳細說明"
+          }
+        }
+      ]
+    },
+    {
+      "id": "version_control",
+      "name": "版本管理",
+      "name_en": "Version Control",
+      "checks": [
+        {
+          "id": "git_initialized",
+          "name": "使用 Git 版本控制",
+          "severity": "error",
+          "description": "專案應該使用 Git 進行版本管理",
+          "check_logic": {
+            "type": "directory_exists",
+            "directories": [".git"]
+          },
+          "fix_suggestion": {
+            "description": "初始化 Git 倉庫",
+            "commands": [
+              "git init",
+              "git add .",
+              "git commit -m 'Initial commit'"
+            ]
+          }
+        },
+        {
+          "id": "gitignore_exists",
+          "name": "存在 .gitignore 檔案",
+          "severity": "error",
+          "description": "必須包含 .gitignore 檔案來排除不需要版本控制的檔案",
+          "check_logic": {
+            "type": "file_exists",
+            "files": [".gitignore"]
+          },
+          "fix_suggestion": {
+            "description": "創建 .gitignore 檔案",
+            "template": "node_modules/\n*.log\n.env\n.DS_Store\ndist/\nbuild/\n*.pyc\n__pycache__/\n.pytest_cache/\ntest-data/\n*.tmp"
+          }
+        },
+        {
+          "id": "gitignore_complete",
+          "name": ".gitignore 正確設定",
+          "severity": "warning",
+          "description": ".gitignore 應包含常見的排除項目",
+          "check_logic": {
+            "type": "file_content_check",
+            "file": ".gitignore",
+            "must_contain": [
+              "node_modules",
+              "*.log"
+            ],
+            "should_contain": [
+              ".env",
+              "dist",
+              "build",
+              "__pycache__",
+              "*.pyc"
+            ]
+          },
+          "fix_suggestion": {
+            "description": "補充 .gitignore 中缺少的常見排除項目"
+          }
+        },
+        {
+          "id": "no_test_data_in_release",
+          "name": "發布版本不包含測試資料",
+          "severity": "warning",
+          "description": "打包或發布的版本不應包含開發者測試用資料",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "檢查專案中是否有明顯的測試資料檔案，並確認它們已被 .gitignore 排除"
+          },
+          "fix_suggestion": {
+            "description": "將測試資料移到單獨的目錄（如 test-data/）並加入 .gitignore"
+          }
+        }
+      ]
+    },
+    {
+      "id": "environment_dependencies",
+      "name": "環境依賴聲明",
+      "name_en": "Environment Dependencies",
+      "checks": [
+        {
+          "id": "node_version_declared",
+          "name": "聲明 Node.js 版本（如適用）",
+          "severity": "warning",
+          "description": "如果使用 Node.js，應在 package.json 中聲明版本要求",
+          "check_logic": {
+            "type": "file_content_check",
+            "file": "package.json",
+            "path": "engines.node",
+            "if_file_exists": true
+          },
+          "fix_suggestion": {
+            "description": "在 package.json 中添加 engines 欄位",
+            "example": "\"engines\": {\n  \"node\": \">=18.0.0\"\n}"
+          }
+        },
+        {
+          "id": "python_version_declared",
+          "name": "聲明 Python 版本（如適用）",
+          "severity": "warning",
+          "description": "如果使用 Python，應聲明最低版本要求",
+          "check_logic": {
+            "type": "file_content_check",
+            "files": ["requirements.txt", "pyproject.toml", "setup.py"],
+            "search_pattern": "python_requires|python>=",
+            "if_any_file_exists": true
+          },
+          "fix_suggestion": {
+            "description": "在專案檔案中聲明 Python 版本",
+            "examples": {
+              "requirements.txt": "# Requires Python >=3.8",
+              "setup.py": "python_requires='>=3.8'"
+            }
+          }
+        },
+        {
+          "id": "supported_os_documented",
+          "name": "說明支援的作業系統",
+          "severity": "warning",
+          "description": "文檔應說明已測試和支援的作業系統",
+          "check_logic": {
+            "type": "text_search",
+            "files": ["README.md", "SKILL.md"],
+            "keywords": ["Windows", "Linux", "macOS", "Ubuntu", "作業系統", "operating system"]
+          },
+          "fix_suggestion": {
+            "description": "在 README 中添加支援的作業系統說明",
+            "template": "## Supported Platforms\n\n- Windows 10/11\n- Ubuntu 20.04+\n- macOS 12+"
+          }
+        },
+        {
+          "id": "dependencies_listed",
+          "name": "列出所有依賴套件",
+          "severity": "error",
+          "description": "所有依賴套件必須在相應的設定檔中列出",
+          "check_logic": {
+            "type": "file_exists",
+            "files": ["package.json", "requirements.txt", "pyproject.toml"],
+            "operator": "or"
+          },
+          "fix_suggestion": {
+            "description": "創建依賴清單檔案並列出所有依賴",
+            "examples": {
+              "node": "package.json",
+              "python": "requirements.txt 或 pyproject.toml"
+            }
+          }
+        },
+        {
+          "id": "installation_instructions",
+          "name": "提供安裝說明",
+          "severity": "error",
+          "description": "README 必須包含清晰的安裝步驟",
+          "check_logic": {
+            "type": "text_search",
+            "files": ["README.md"],
+            "keywords": ["install", "installation", "setup", "安裝", "npm install", "pip install"]
+          },
+          "fix_suggestion": {
+            "description": "在 README 中添加安裝章節",
+            "template": "## Installation\n\n```bash\nnpm install\n# or\npip install -r requirements.txt\n```"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cross_platform_testing",
+      "name": "跨平台測試",
+      "name_en": "Cross-Platform Testing",
+      "checks": [
+        {
+          "id": "tested_platforms_documented",
+          "name": "文檔說明已測試的平台",
+          "severity": "info",
+          "description": "建議在文檔中說明已經測試過的平台和環境",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "檢查文檔是否提到測試過的平台"
+          },
+          "fix_suggestion": {
+            "description": "添加測試環境說明",
+            "template": "## Tested On\n\n- Windows 11 + Node.js 20\n- Ubuntu 22.04 + Node.js 18\n- macOS 13 + Node.js 20"
+          }
+        },
+        {
+          "id": "cross_platform_testing_guide",
+          "name": "包含跨平台測試指引",
+          "severity": "info",
+          "description": "建議提供跨平台測試的指引或注意事項",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "檢查是否有跨平台相容性的說明"
+          },
+          "fix_suggestion": {
+            "description": "在文檔中添加跨平台注意事項"
+          }
+        }
+      ]
+    },
+    {
+      "id": "user_friendliness",
+      "name": "使用者友善性",
+      "name_en": "User Friendliness",
+      "checks": [
+        {
+          "id": "quick_start_guide",
+          "name": "提供快速開始指南",
+          "severity": "warning",
+          "description": "README 應包含快速開始章節讓使用者能立即上手",
+          "check_logic": {
+            "type": "text_search",
+            "files": ["README.md"],
+            "keywords": ["Quick Start", "Getting Started", "快速開始", "Usage"]
+          },
+          "fix_suggestion": {
+            "description": "添加快速開始章節",
+            "template": "## Quick Start\n\n1. Install dependencies: `npm install`\n2. Run the tool: `npm start`\n3. See results in `output/`"
+          }
+        },
+        {
+          "id": "clear_error_messages",
+          "name": "錯誤訊息清晰",
+          "severity": "warning",
+          "description": "程式碼中的錯誤處理應提供清晰的錯誤訊息",
+          "check_logic": {
+            "type": "code_scan",
+            "search_for": ["throw new Error", "console.error", "raise Exception"],
+            "verify": "error messages are descriptive"
+          },
+          "fix_suggestion": {
+            "description": "改進錯誤訊息，包含問題描述和解決建議",
+            "example_before": "throw new Error('Failed');",
+            "example_after": "throw new Error('Failed to read config file. Please ensure config.json exists in the project root.');"
+          }
+        },
+        {
+          "id": "no_manual_cleanup",
+          "name": "不需要手動刪除檔案",
+          "severity": "warning",
+          "description": "安裝或運行過程不應要求使用者手動刪除檔案",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "檢查文檔是否包含「刪除」、「移除」等手動清理步驟"
+          },
+          "fix_suggestion": {
+            "description": "使用腳本自動化清理過程，或使用 .gitignore 排除臨時檔案"
+          }
+        },
+        {
+          "id": "minimal_dependencies",
+          "name": "最小化環境依賴",
+          "severity": "info",
+          "description": "避免不必要的環境依賴，降低使用門檻",
+          "check_logic": {
+            "type": "manual",
+            "guidance": "評估是否有不必要的依賴可以移除"
+          },
+          "fix_suggestion": {
+            "description": "審查依賴清單，移除非必要的套件"
+          }
+        }
+      ]
+    }
+  ],
+  "severity_levels": {
+    "error": {
+      "label": "錯誤",
+      "emoji": "❌",
+      "description": "必須修復的問題，會影響 skill 的正常運作",
+      "priority": 1
+    },
+    "warning": {
+      "label": "警告",
+      "emoji": "⚠️",
+      "description": "建議修復的問題，會影響使用體驗或可移植性",
+      "priority": 2
+    },
+    "info": {
+      "label": "資訊",
+      "emoji": "ℹ️",
+      "description": "可選的改進建議，有助於提升品質",
+      "priority": 3
+    }
+  }
+}
