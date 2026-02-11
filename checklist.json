@@ -38,8 +38,15 @@
           "description": "文檔中描述的路徑必須與程式碼中實際使用的路徑一致",
           "check_logic": {
             "type": "cross_reference",
-            "extract_from": ["README.md", "SKILL.md"],
-            "verify_against": ["**/*.js", "**/*.py", "**/*.ts"]
+            "extract_from": [
+              "README.md",
+              "SKILL.md"
+            ],
+            "verify_against": [
+              "**/*.js",
+              "**/*.py",
+              "**/*.ts"
+            ]
           },
           "fix_suggestion": {
             "description": "更新文檔或程式碼，確保路徑描述一致",
@@ -111,7 +118,10 @@
           "description": "專案根目錄必須包含 README.md 或 SKILL.md 作為主要文檔",
           "check_logic": {
             "type": "file_exists",
-            "files": ["README.md", "SKILL.md"],
+            "files": [
+              "README.md",
+              "SKILL.md"
+            ],
             "operator": "or"
           },
           "fix_suggestion": {
@@ -133,7 +143,10 @@
           "description": "應同時支援 Antigravity (.agent) 和 VSCode Copilot (.github/skills)",
           "check_logic": {
             "type": "directory_exists",
-            "directories": [".agent", ".github/skills"],
+            "directories": [
+              ".agent",
+              ".github/skills"
+            ],
             "operator": "or"
           },
           "fix_suggestion": {
@@ -193,7 +206,10 @@
           "description": "文檔中的範例路徑必須實際存在或可以被創建",
           "check_logic": {
             "type": "path_validation",
-            "extract_paths_from": ["README.md", "SKILL.md"],
+            "extract_paths_from": [
+              "README.md",
+              "SKILL.md"
+            ],
             "validate_existence": true
           },
           "fix_suggestion": {
@@ -227,7 +243,9 @@
           "description": "專案應該使用 Git 進行版本管理",
           "check_logic": {
             "type": "directory_exists",
-            "directories": [".git"]
+            "directories": [
+              ".git"
+            ]
           },
           "fix_suggestion": {
             "description": "初始化 Git 倉庫",
@@ -245,7 +263,9 @@
           "description": "必須包含 .gitignore 檔案來排除不需要版本控制的檔案",
           "check_logic": {
             "type": "file_exists",
-            "files": [".gitignore"]
+            "files": [
+              ".gitignore"
+            ]
           },
           "fix_suggestion": {
             "description": "創建 .gitignore 檔案",
@@ -319,7 +339,11 @@
           "description": "如果使用 Python，應聲明最低版本要求",
           "check_logic": {
             "type": "file_content_check",
-            "files": ["requirements.txt", "pyproject.toml", "setup.py"],
+            "files": [
+              "requirements.txt",
+              "pyproject.toml",
+              "setup.py"
+            ],
             "search_pattern": "python_requires|python>=",
             "if_any_file_exists": true
           },
@@ -338,8 +362,18 @@
           "description": "文檔應說明已測試和支援的作業系統",
           "check_logic": {
             "type": "text_search",
-            "files": ["README.md", "SKILL.md"],
-            "keywords": ["Windows", "Linux", "macOS", "Ubuntu", "作業系統", "operating system"]
+            "files": [
+              "README.md",
+              "SKILL.md"
+            ],
+            "keywords": [
+              "Windows",
+              "Linux",
+              "macOS",
+              "Ubuntu",
+              "作業系統",
+              "operating system"
+            ]
           },
           "fix_suggestion": {
             "description": "在 README 中添加支援的作業系統說明",
@@ -353,7 +387,11 @@
           "description": "所有依賴套件必須在相應的設定檔中列出",
           "check_logic": {
             "type": "file_exists",
-            "files": ["package.json", "requirements.txt", "pyproject.toml"],
+            "files": [
+              "package.json",
+              "requirements.txt",
+              "pyproject.toml"
+            ],
             "operator": "or"
           },
           "fix_suggestion": {
@@ -371,8 +409,17 @@
           "description": "README 必須包含清晰的安裝步驟",
           "check_logic": {
             "type": "text_search",
-            "files": ["README.md"],
-            "keywords": ["install", "installation", "setup", "安裝", "npm install", "pip install"]
+            "files": [
+              "README.md"
+            ],
+            "keywords": [
+              "install",
+              "installation",
+              "setup",
+              "安裝",
+              "npm install",
+              "pip install"
+            ]
           },
           "fix_suggestion": {
             "description": "在 README 中添加安裝章節",
@@ -427,8 +474,15 @@
           "description": "README 應包含快速開始章節讓使用者能立即上手",
           "check_logic": {
             "type": "text_search",
-            "files": ["README.md"],
-            "keywords": ["Quick Start", "Getting Started", "快速開始", "Usage"]
+            "files": [
+              "README.md"
+            ],
+            "keywords": [
+              "Quick Start",
+              "Getting Started",
+              "快速開始",
+              "Usage"
+            ]
           },
           "fix_suggestion": {
             "description": "添加快速開始章節",
@@ -442,7 +496,11 @@
           "description": "程式碼中的錯誤處理應提供清晰的錯誤訊息",
           "check_logic": {
             "type": "code_scan",
-            "search_for": ["throw new Error", "console.error", "raise Exception"],
+            "search_for": [
+              "throw new Error",
+              "console.error",
+              "raise Exception"
+            ],
             "verify": "error messages are descriptive"
           },
           "fix_suggestion": {

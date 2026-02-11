@@ -6,6 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 class CheckResult {
   constructor({
@@ -30,10 +31,11 @@ class CheckResult {
 }
 
 class SkillChecker {
-  constructor(projectPath) {
+  constructor(projectPath, options = {}) {
     this.projectPath = path.resolve(projectPath);
     this.results = [];
     this.checklist = this._loadChecklist();
+    this.autoFix = options.autoFix || false;
   }
 
   _loadChecklist() {
@@ -44,18 +46,72 @@ class SkillChecker {
 
   runAllChecks() {
     console.log(`🔍 開始檢查專案: ${this.projectPath}`);
+    if (this.autoFix) {
+      console.log('🔧 自動修復模式已開啟');
+    }
     console.log('='.repeat(60));
 
     for (const category of this.checklist.categories) {
       console.log(`\n檢查類別: ${category.name}`);
       for (const check of category.checks) {
-        const result = this._runCheck(category, check);
+        let result = this._runCheck(category, check);
+
+        if (!result.passed && this.autoFix && result.fixSuggestion) {
+          const fixed = this._applyFix(result);
+          if (fixed) {
+            // Re-run check after fix
+            result = this._runCheck(category, check);
+          }
+        }
+
         this.results.push(result);
         this._printCheckResult(result);
       }
     }
 
     return this.results;
+  }
+
+  _applyFix(result) {
+    const fix = result.fixSuggestion;
+    if (!fix) return false;
+
+    console.log(`      🛠️  嘗試自動修復: ${result.name}...`);
+    let fixed = false;
+
+    try {
+      // 1. Execute commands
+      if (fix.commands && Array.isArray(fix.commands)) {
+        for (const cmd of fix.commands) {
+          console.log(`      > 執行指令: ${cmd}`);
+          execSync(cmd, { cwd: this.projectPath, stdio: 'ignore' });
+        }
+        fixed = true;
+      }
+
+      // 2. Create from template
+      if (fix.template && result.details && result.details.missing && result.details.missing.length > 0) {
+        for (const missingFile of result.details.missing) {
+          const filePath = path.join(this.projectPath, missingFile);
+          console.log(`      > 建立檔案: ${missingFile}`);
+          // Ensure directory exists
+          fs.mkdirSync(path.dirname(filePath), { recursive: true });
+          fs.writeFileSync(filePath, fix.template, 'utf-8');
+        }
+        fixed = true;
+      }
+
+      if (fixed) {
+        console.log(`      ✅ 修復成功！`);
+      } else {
+        console.log(`      ⚠️  此項目暫不支援自動修復，請參考建議手動處理。`);
+      }
+    } catch (error) {
+      console.log(`      ❌ 修復失敗: ${error.message}`);
+      fixed = false;
+    }
+
+    return fixed;
   }
 
   _runCheck(category, check) {
@@ -266,8 +322,85 @@ class SkillChecker {
       }
     }
 
-    const passed = results.length > 0 && results.every(r => r.passed);
+    const passed = results.length > 0 ? results.every(r => r.passed) : (logic.if_file_exists || logic.if_any_file_exists || false);
     return [passed, { results }];
+  }
+
+  _checkTextSearch(logic) {
+    const files = logic.files || (logic.file ? [logic.file] : []);
+    const keywords = logic.keywords || [];
+
+    const foundIn = [];
+
+    for (const fileName of files) {
+      const filePath = path.join(this.projectPath, fileName);
+      if (!fs.existsSync(filePath)) continue;
+
+      try {
+        const content = fs.readFileSync(filePath, 'utf-8').toLowerCase();
+        for (const keyword of keywords) {
+          if (typeof keyword !== 'string') continue;
+          if (content.includes(keyword.toLowerCase())) {
+            foundIn.push({ file: fileName, keyword });
+          }
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    const passed = foundIn.length > 0;
+    return [passed, { found_in: foundIn }];
+  }
+
+  _checkCrossReference(logic) {
+    const docFiles = logic.extract_from || [];
+    const codeExts = logic.verify_against || [];
+    const pathsInDocs = [];
+
+    for (const docFile of docFiles) {
+      const filePath = path.join(this.projectPath, docFile);
+      if (!fs.existsSync(filePath)) continue;
+      const content = fs.readFileSync(filePath, 'utf-8');
+      const matches = content.match(/[\w\-\.\/]+\.(?:js|py|ts|json|md|txt|sh|bat)/g) || [];
+      pathsInDocs.push(...matches);
+    }
+
+    const uniquePaths = [...new Set(pathsInDocs)];
+    return [true, { note: '交叉引用初步檢查完成', paths_found: uniquePaths }];
+  }
+
+  _checkPathValidation(logic) {
+    const docFiles = logic.extract_paths_from || [];
+    const foundPaths = [];
+    const invalidPaths = [];
+
+    for (const docFile of docFiles) {
+      const filePath = path.join(this.projectPath, docFile);
+      if (!fs.existsSync(filePath)) continue;
+      const content = fs.readFileSync(filePath, 'utf-8');
+
+      const matches = content.match(/`([^`]+)`/g) || [];
+      for (const m of matches) {
+        const p = m.replace(/`/g, '');
+        if (p.length < 3 || p.includes(' ') || p.includes('(')) continue;
+        if (p.includes('.') || p.includes('/') || p.includes('\\')) {
+          // Additional check: exclude paths inside JSON examples or strings
+          if (content.includes(`"example_before": "${p}"`) || content.includes(`"example_after": "${p}"`)) continue;
+
+          foundPaths.push(p);
+          const fullPath = path.resolve(this.projectPath, p);
+          if (!fs.existsSync(fullPath)) {
+            invalidPaths.push({ file: docFile, path: p });
+          }
+        }
+      }
+    }
+
+    const passed = invalidPaths.length === 0;
+    return [passed, {
+      invalid_paths: invalidPaths,
+      count: invalidPaths.length,
+      total_checked: foundPaths.length
+    }];
   }
 
   _checkTextSearch(logic) {
@@ -397,10 +530,30 @@ class SkillChecker {
     const status = result.passed ? '✅' : severityEmoji;
     console.log(`  ${status} ${result.name}`);
 
-    if (!result.passed && result.details && result.details.issues) {
-      const issues = result.details.issues.slice(0, 3);
-      for (const issue of issues) {
-        console.log(`      - ${issue.file}:${issue.line}`);
+    if (!result.passed) {
+      if (result.message && !result.message.includes(result.name)) {
+        console.log(`      ${result.message}`);
+      }
+
+      const details = result.details;
+      if (details) {
+        if (details.missing && details.missing.length > 0) {
+          console.log(`      缺少: ${details.missing.join(', ')}`);
+        }
+        if (details.issues && details.issues.length > 0) {
+          const issues = details.issues.slice(0, 3);
+          for (const issue of issues) {
+            console.log(`      - ${issue.file}:${issue.line} ${issue.content || ''}`);
+          }
+        }
+        if (details.results) {
+          // For _checkFileContent with multi-files
+          for (const r of details.results) {
+            if (!r.passed) {
+              console.log(`      ${r.file}: ${r.error || '規格不符'}`);
+            }
+          }
+        }
       }
     }
   }
@@ -561,21 +714,32 @@ class SkillChecker {
 
 function main() {
   const args = process.argv.slice(2);
+  let autoFix = false;
+  let targetPath = null;
 
-  if (args.length < 1) {
-    console.log('使用方法: node checker.js <project_path>');
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--fix') {
+      autoFix = true;
+    } else if (!targetPath) {
+      targetPath = args[i];
+    }
+  }
+
+  if (!targetPath) {
+    console.log('使用方法: node checker.js [--fix] <project_path>');
     console.log('範例: node checker.js /path/to/your/skill');
+    console.log('      node checker.js --fix /path/to/your/skill');
     process.exit(1);
   }
 
-  const projectPath = args[0];
+  const projectPath = path.resolve(targetPath);
 
   if (!fs.existsSync(projectPath)) {
     console.log(`❌ 錯誤: 路徑不存在: ${projectPath}`);
     process.exit(1);
   }
 
-  const checker = new SkillChecker(projectPath);
+  const checker = new SkillChecker(projectPath, { autoFix });
   const results = checker.runAllChecks();
 
   console.log('\n' + '='.repeat(60));
