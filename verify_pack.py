@@ -17,7 +17,9 @@ _THIRD = {
 }
 _CODE_EXT = {".py", ".js", ".ts"}
 
-_ABS_PATH = re.compile(r"""r?["']([a-zA-Z]:[\\/][^"']+|/[^"'\s]{3,})["']""")
+_ABS_PATH = re.compile(
+    r"""r?["']([a-zA-Z]:[\\/][^"']+|(?:/home/|/usr/|/mnt/|/etc/|/opt/|/var/|/root/|/tmp/|/Users/)[^"'\s]*)["']"""
+)
 _SUBPROC_PY = re.compile(r"""["']([\w./\\-]+\.py)["']""")
 _ASSET = re.compile(r"""["']([\w./\\-]+\.(?:html|js|css|j2))["']""")
 _IMPORT = re.compile(r"^\s*(?:import|from)\s+([a-zA-Z_]\w*)", re.M)
@@ -54,11 +56,12 @@ def closure_check(bundle_dir: Path) -> list:
             if asset not in present and Path(asset).name not in present_names:
                 violations.append({"file": rel, "ref": asset, "kind": "missing",
                                    "reason": "引用的素材不在包內"})
-        for mod in refs["imports"]:
-            if mod in _STDLIB or mod in _THIRD or mod in py_stems:
-                continue
-            violations.append({"file": rel, "ref": mod, "kind": "missing",
-                               "reason": "import 的模組不在包內（或未列入已知第三方）"})
+        if f.suffix == ".py":
+            for mod in refs["imports"]:
+                if mod in _STDLIB or mod in _THIRD or mod in py_stems:
+                    continue
+                violations.append({"file": rel, "ref": mod, "kind": "missing",
+                                   "reason": "import 的模組不在包內（或未列入已知第三方）"})
     return violations
 
 
@@ -73,19 +76,21 @@ _SECRET_PATTERNS = [
     ("private_key", re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----")),
     ("env_api_key", re.compile(r"[A-Z0-9_]*API_KEY\s*[=:]\s*['\"][^'\"]{16,}")),
 ]
-_SCAN_EXT = {".py", ".js", ".ts", ".txt", ".md", ".json", ".env", ".yaml", ".yml", ".ini", ".cfg"}
 
 
 def secret_scan(bundle_dir: Path) -> list:
     hits = []
     for f in bundle_dir.rglob("*"):
-        if not f.is_file() or (f.suffix and f.suffix not in _SCAN_EXT):
+        if not f.is_file():
             continue
         rel = f.relative_to(bundle_dir).as_posix()
         try:
-            lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
-        except Exception:
+            text = f.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
             continue
+        if "\x00" in text:
+            continue
+        lines = text.splitlines()
         for i, line in enumerate(lines, 1):
             for name, pat in _SECRET_PATTERNS:
                 if pat.search(line):

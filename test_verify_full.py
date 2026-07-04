@@ -16,6 +16,22 @@ def test_secret_scan_catches_common_keys(tmp_path):
     assert "clean.py" not in files
 
 
+def test_secret_scan_covers_all_text_types_and_skips_binary(tmp_path):
+    b = tmp_path / "bundle"
+    b.mkdir()
+    (b / "deploy.ps1").write_text(
+        '$T = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"\n', encoding="utf-8"
+    )
+    (b / "settings.toml").write_text(
+        'key = "AIzaSyABCDEFGHIJKLMNOPQRSTUVWXYZ0123456"\n', encoding="utf-8"
+    )
+    (b / "blob.bin").write_bytes(b"\x00\x01\x02")
+    hits = verify_pack.secret_scan(b)
+    files = {h["file"] for h in hits}
+    assert "deploy.ps1" in files
+    assert "settings.toml" in files
+
+
 def test_self_test_skipped_when_none(tmp_path):
     b = tmp_path / "bundle"
     b.mkdir()
