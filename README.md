@@ -1,9 +1,10 @@
-# Universal Skill Checker (通用 Skill 檢查工具)
+# Skill Checker + Packager (Skill 檢查與打包工具)
 
 ![Badge](https://img.shields.io/badge/Status-Production--Ready-brightgreen)
 ![Node Version](https://img.shields.io/badge/Node.js-%3E%3D18.0.0-blue)
+![Python Version](https://img.shields.io/badge/Python-%3E%3D3.8-blue)
 
-這是一個專為 AI Skill 開發者設計的通用檢查工具，旨在驗證專案的**通用性 (Universality)**、**可移植性 (Portability)** 以及是否符合各類 IDE（如 Antigravity, VSCode Copilot）的**最佳實踐標準**。
+這是一個專為 AI Skill 開發者設計的工具：既能**體檢**專案的可移植性與最佳實踐，也能把 code-heavy 的 skill（多支程式 + 素材 + subprocess 編排）**打包搬到其他電腦**，並在乾淨環境**驗收**、擋下漏檔與密鑰外洩。
 
 ## 🚀 核心功能
 
@@ -13,11 +14,14 @@
 - **文件準確性實測**：自動提取文檔中的路徑並驗證其真實存在性以及在程式碼中的引用。
 - **環境依賴聲明**：確保專案清晰定義了 Node.js/Python 版本要求與依賴套件清單。
 - **視覺化報告**：自動生成包含修復優先級與建議的 Markdown 檢查報告。
+- **打包與搬機**：整包搬、剔除密鑰/暫存，產出 zip；驗收關卡擋下「引用逃出資料夾」與「密鑰混入包」（詳見下方〈打包與搬機〉）。
 
 ## 🛠️ 安裝與執行
 
 ### 前置要求
-- Node.js >= 18.0.0
+- Node.js >= 18.0.0（`checker.js` 檢查器）
+- Python >= 3.8（`checker.py` 檢查器 + `packer.py`/`verify_pack.py`/`package.py` 打包驗收）
+  - Windows 上裸 `python` 可能是商店假捷徑，請用實際 python 全路徑或 `py -3`。
 
 ### 快速開始
 1. 將此專案複製到您的本地環境。
@@ -53,9 +57,6 @@
 ## 🔧 自定義檢查規則
 您可以修改 `checklist.json` 來調整檢查權重、新增自定義規則或修改修復建議的模板。
 
----
-*Powered by DeepMind Advanced Agentic Coding Team*
-
 ## 打包與搬機
 
 除了原有的可攜性體檢，本工具能把 code-heavy 的 skill 打包成 zip 搬到別台電腦：
@@ -70,3 +71,6 @@
 - 打包採「整包搬、只剔除壞的」：密鑰/設定/暫存/`.git` 依 `pack-exclude.json` 排除，其餘全收。
 - 驗收會擋下「引用逃出資料夾」與「密鑰混入包」；若包內有 `check_setup.py`/`test_*.py`，會在乾淨環境試跑（**會執行包內程式碼，只驗收你信任的包**）。
 - Windows 上裸 `python` 可能是商店假捷徑，請用實際 python 全路徑或 `py -3`。
+
+---
+*Powered by DeepMind Advanced Agentic Coding Team*
