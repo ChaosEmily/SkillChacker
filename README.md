@@ -55,3 +55,18 @@
 
 ---
 *Powered by DeepMind Advanced Agentic Coding Team*
+
+## 打包與搬機
+
+除了原有的可攜性體檢，本工具能把 code-heavy 的 skill 打包成 zip 搬到別台電腦：
+
+| 模式 | 指令 |
+| :--- | :--- |
+| 體檢 | `python checker.py <skill>` |
+| 打包 | `python packer.py <skill> [輸出夾]` |
+| 驗收 | `python verify_pack.py <pack.zip>` |
+| 一鍵（體檢→打包→驗收） | `python package.py <skill>` |
+
+- 打包採「整包搬、只剔除壞的」：密鑰/設定/暫存/`.git` 依 `pack-exclude.json` 排除，其餘全收。
+- 驗收會擋下「引用逃出資料夾」與「密鑰混入包」；若包內有 `check_setup.py`/`test_*.py`，會在乾淨環境試跑（**會執行包內程式碼，只驗收你信任的包**）。
+- Windows 上裸 `python` 可能是商店假捷徑，請用實際 python 全路徑或 `py -3`。

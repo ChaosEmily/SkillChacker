@@ -1,2 +1,5 @@
 # Python dependencies
 # Requires Python >=3.8
+
+# dev/test only
+pytest>=7.0

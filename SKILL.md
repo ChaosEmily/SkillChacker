@@ -1,6 +1,6 @@
 ---
-name: universal-skill-checker
-description: 檢查 skill 專案是否符合通用性、可移植性和最佳實踐標準。用於驗證 skill 在不同作業系統、IDE 和開發環境下的相容性。
+name: skill-checker-packager
+description: 檢查、打包並驗收 code-heavy 的 skill 專案，讓多檔（含 subprocess 腳本與素材）的 skill 能可靠搬到其他電腦。非目標：純 markdown / 單檔 skill 用不到，直接 zip 即可。
 ---
 
 # Universal Skill Checker
@@ -151,6 +151,27 @@ description: 檢查 skill 專案是否符合通用性、可移植性和最佳實
 - 檢查 README 是否包含「快速開始」或「Getting Started」章節
 - 掃描錯誤處理程式碼是否提供有意義的錯誤訊息
 - 檢查安裝腳本是否會自動清理臨時檔案
+
+## 打包模式（新增）
+
+本工具服務對象是**用程式碼寫的 skill 作者**（多支 .py + 素材 + subprocess 編排）。
+純文字 / 單檔 skill 不需要本工具，直接 zip 或放同步 repo 即可。
+
+| 模式 | 指令 | 做什麼 |
+| :--- | :--- | :--- |
+| 體檢 | `python checker.py <skill>` | 可攜性靜態檢查（不變） |
+| 打包 | `python packer.py <skill> [輸出夾]` | 整包搬、剔除密鑰/暫存 → zip + 清單 |
+| 驗收 | `python verify_pack.py <pack.zip>` | 解壓乾淨環境 → 閉包 + 密鑰 + 自帶測試 |
+| 一鍵 | `python package.py <skill>` | 體檢 → 打包 → 驗收 |
+
+排除規則見 `pack-exclude.json`；驗收會擋下「引用逃出資料夾」與「密鑰混入包」。
+
+> ⚠️ 安全提醒：驗收的「自帶測試」關卡會在乾淨環境**實際執行**包內的
+> `check_setup.py` 或 `pytest`。這等於執行被打包的程式碼——只對你信任的
+> skill 打包/驗收，不要拿來驗收來路不明的包。
+
+> 💡 Windows 提醒：裸 `python` 可能是商店假捷徑；請用實際安裝的 python
+> 全路徑（或 `py -3`）執行上述指令。
 
 ## 檢查執行方式
 
