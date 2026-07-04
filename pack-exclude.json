@@ -1,0 +1,23 @@
+{
+  "exclude_globs": [
+    "**/.git/**",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/.pytest_cache/**",
+    "**/*.pre-*",
+    "config.py",
+    ".env",
+    "**/*api_key*",
+    "**/.credentials*",
+    "wp_session.json",
+    "**/*_state.json",
+    "**/*-results.json",
+    "**/*.log",
+    "skill-check-report.md",
+    "skill-check-results.json"
+  ],
+  "keep_globs": [
+    "**/*.example*",
+    "config.example.py"
+  ]
+}
