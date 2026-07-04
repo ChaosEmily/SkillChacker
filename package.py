@@ -46,6 +46,11 @@ def run(skill_dir: Path, python_exe=None) -> int:
 
 
 def main(argv) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     if len(argv) < 2:
         print("用法: python package.py <skill 資料夾>")
         return 1

@@ -58,6 +58,11 @@ def build_pack(skill_dir: Path, out_dir: Path, cfg: dict) -> Path:
 
 
 def main(argv):
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     if len(argv) < 2:
         print("用法: python packer.py <skill 資料夾> [輸出資料夾]")
         return 1

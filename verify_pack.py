@@ -127,6 +127,11 @@ def verify(zip_path: Path, python_exe=None) -> dict:
 
 
 def main(argv) -> int:
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     if len(argv) < 2:
         print("用法: python verify_pack.py <pack.zip>")
         return 1
